@@ -33,7 +33,8 @@ describe('UpdateComponent', () => {
   beforeEach(() => {
     info = new BehaviorSubject<SystemInfo>({
       version: 'test',
-      boardVersion: '312',
+      boardVersion: '600',
+      otaButtonSupported: 1,
       otaButtonRequired: 1,
       otaUnlockRemaining: 0,
     } as SystemInfo);
@@ -186,6 +187,31 @@ describe('UpdateComponent', () => {
   });
 
   describe('OTA protection', () => {
+    it('disables the protection setting on boards without BOOT and allows uploads', () => {
+      info.next({ ...info.value, boardVersion: '312', otaButtonSupported: 0 });
+      fixture.detectChanges();
+
+      const checkbox: HTMLInputElement = fixture.nativeElement.querySelector('#otaButtonRequired');
+      const browse: HTMLButtonElement = fixture.nativeElement.querySelector('button[aria-label="Browse firmware"]');
+      expect(checkbox.checked).toBeFalse();
+      expect(checkbox.disabled).toBeTrue();
+      expect(browse.disabled).toBeFalse();
+      expect(fixture.nativeElement.textContent).toContain('This model has no built-in BOOT button.');
+      expect(fixture.nativeElement.textContent).not.toContain('Updates are locked');
+
+      const tooltipTarget = checkbox.closest('[tabindex="0"]')!;
+      tooltipTarget.dispatchEvent(new FocusEvent('focusin'));
+      expect(document.querySelector('app-tooltip-content')?.textContent).toContain('This model has no built-in BOOT button.');
+      tooltipTarget.dispatchEvent(new FocusEvent('focusout'));
+
+      const update = spyOn(systemService, 'updateSystem');
+      const upload = spyOn(systemService, 'performOTAUpdate').and.returnValue(of());
+      component.toggleOtaButtonRequired(true);
+      component.otaUpdate(createFile('esp-miner-mcn16r2.bin'), '312');
+      expect(update).not.toHaveBeenCalled();
+      expect(upload).toHaveBeenCalledTimes(1);
+    });
+
     it('blocks firmware and custom web UI uploads while locked', () => {
       info.next({ ...info.value, useCustomWWW: 1 });
       fixture.detectChanges();

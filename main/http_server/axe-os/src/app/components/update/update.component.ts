@@ -13,6 +13,7 @@ import { FirmwareChecksum, SystemInfo } from 'src/app/generated/models';
 import { AsyncPipe } from '@angular/common';
 import { CheckboxComponent } from '../checkbox/checkbox.component';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { TooltipDirective } from '../../directives/tooltip.directive';
 
 import { ProgressbarComponent } from '../progressbar/progressbar.component';
 
@@ -27,7 +28,7 @@ export type FirmwareVerifyStatus = 'idle' | 'checking' | 'match' | 'mismatch' | 
   selector: 'app-update',
   templateUrl: './update.component.html',
   styleUrls: ['./update.component.scss'],
-  imports: [ModalComponent, CheckboxComponent, ProgressbarComponent, FormsModule, ReactiveFormsModule, AsyncPipe]
+  imports: [ModalComponent, CheckboxComponent, ProgressbarComponent, FormsModule, ReactiveFormsModule, AsyncPipe, TooltipDirective]
 })
 export class UpdateComponent {
 
@@ -40,6 +41,8 @@ export class UpdateComponent {
 
   public info$: Observable<SystemInfo>;
   public otaLocked = true;
+  public otaButtonSupported = true;
+  public readonly noBootButtonMessage = 'This model has no built-in BOOT button. Remote updates are allowed.';
   public otaButtonRequiredControl = new FormControl(true, { nonNullable: true });
   public savingOtaProtection = false;
 
@@ -77,16 +80,17 @@ export class UpdateComponent {
     this.info$ = this.liveDataService.info$;
 
     this.liveDataService.info$.pipe(takeUntilDestroyed()).subscribe(info => {
-      const buttonRequired = info.otaButtonRequired !== 0;
-      if (buttonRequired === this.pendingOtaButtonRequired &&
-          (!buttonRequired || info.otaUnlockRemaining === 0)) {
+      this.otaButtonSupported = info.otaButtonSupported !== 0;
+      const buttonRequired = this.otaButtonSupported && info.otaButtonRequired !== 0;
+      if (!this.otaButtonSupported ||
+          (buttonRequired === this.pendingOtaButtonRequired && (!buttonRequired || info.otaUnlockRemaining === 0))) {
         this.pendingOtaButtonRequired = null;
       }
       if (this.pendingOtaButtonRequired === null) {
         this.otaLocked = buttonRequired && !(info.otaUnlockRemaining > 0);
         if (!this.savingOtaProtection) {
           this.otaButtonRequiredControl.setValue(buttonRequired);
-          if (this.otaLocked) {
+          if (this.otaLocked || !this.otaButtonSupported) {
             this.otaButtonRequiredControl.disable();
           } else {
             this.otaButtonRequiredControl.enable();
@@ -413,6 +417,10 @@ export class UpdateComponent {
   }
 
   public toggleOtaButtonRequired(checked: boolean): void {
+    if (!this.otaButtonSupported) {
+      return;
+    }
+
     this.pendingOtaButtonRequired = null;
     this.savingOtaProtection = true;
     this.otaButtonRequiredControl.disable();

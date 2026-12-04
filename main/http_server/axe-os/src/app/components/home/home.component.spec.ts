@@ -37,6 +37,7 @@ import { LayoutService } from 'src/app/layout/service/app.layout.service';
 import { SystemInfo as ISystemInfo, SystemStatistics as ISystemStatistics } from 'src/app/generated/models';
 
 const mockSystemInfo: ISystemInfo = {
+  otaButtonSupported: 1,
   otaButtonRequired: 1,
   otaUnlockRemaining: 0,
   ASICModel: 'BM1370',

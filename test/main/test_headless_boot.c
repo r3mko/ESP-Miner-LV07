@@ -180,6 +180,7 @@ const lv_font_t ui_font_AngelWish40 = {0};
 #define ota_security_unlock_from_button headless_unlock_from_button
 #define ota_security_lock headless_lock
 #define ota_security_remaining_seconds headless_remaining_seconds
+#define ota_security_is_button_required headless_is_button_required
 #define ota_security_is_update_allowed headless_is_update_allowed
 #define esp_timer_get_time headless_get_time
 #define nvs_config_get_bool headless_get_bool
@@ -230,7 +231,7 @@ static void start_fixture(const char * display, DisplayOutcome outcome)
     TEST_ASSERT_NOT_NULL(lv_display_get_default());
     TEST_ASSERT_EQUAL(ESP_OK, input_init(screen_button_press, NULL));
     TEST_ASSERT_NOT_NULL(lv_indev_get_next(NULL));
-    TEST_ASSERT_FALSE(headless_is_update_allowed());
+    TEST_ASSERT_FALSE(headless_is_update_allowed(true));
 }
 
 static void end_fixture(void)
@@ -273,7 +274,7 @@ static void check_headless_boot(const char * display, DisplayOutcome outcome)
 
     TEST_ASSERT_EQUAL(ESP_OK, screen_start(&fixture));
     press_boot();
-    TEST_ASSERT_TRUE(headless_is_update_allowed());
+    TEST_ASSERT_TRUE(headless_is_update_allowed(true));
     TEST_ASSERT_EQUAL_UINT32(120, headless_remaining_seconds());
     headless_time_us += 5000000;
     TEST_ASSERT_EQUAL_UINT32(115, headless_remaining_seconds());
@@ -302,7 +303,7 @@ TEST_CASE("BOOT unlock does not require a registered navigation callback", "[ota
     start_fixture("NONE", DISPLAY_WORKS);
     button_short_clicked_fn = NULL;
     press_boot();
-    TEST_ASSERT_TRUE(headless_is_update_allowed());
+    TEST_ASSERT_TRUE(headless_is_update_allowed(true));
     TEST_ASSERT_EQUAL_UINT32(120, headless_remaining_seconds());
     end_fixture();
 }
@@ -328,7 +329,7 @@ static void press_boot_while_screen_start_waits(void)
     TEST_ASSERT_NULL(screens[SCR_URLS]);
     TEST_ASSERT_NULL(GLOBAL_STATE);
     press_boot();
-    TEST_ASSERT_TRUE(headless_is_update_allowed());
+    TEST_ASSERT_TRUE(headless_is_update_allowed(true));
 }
 
 TEST_CASE("BOOT unlock works before screen startup acquires the LVGL lock", "[ota_security]")
@@ -338,7 +339,7 @@ TEST_CASE("BOOT unlock works before screen startup acquires the LVGL lock", "[ot
     before_lock = press_boot_while_screen_start_waits;
     TEST_ASSERT_EQUAL(ESP_OK, screen_start(&fixture));
     TEST_ASSERT_NOT_NULL(screens[SCR_URLS]);
-    TEST_ASSERT_TRUE(headless_is_update_allowed());
+    TEST_ASSERT_TRUE(headless_is_update_allowed(true));
 
     headless_time_us += 5000000;
     lv_screen_load(screens[SCR_URLS]);

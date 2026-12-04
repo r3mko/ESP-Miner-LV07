@@ -963,9 +963,13 @@ bool check_settings_and_update(const cJSON * const root, char **redirect_url, Gl
                     break;
                 case TYPE_BOOL: {
                     bool enable = cJSON_IsTrue(item) || (cJSON_IsNumber(item) && item->valueint != 0);
-                    if (key == NVS_CONFIG_OTA_BUTTON_REQUIRED && enable &&
-                        !nvs_config_get_bool(NVS_CONFIG_OTA_BUTTON_REQUIRED)) {
-                        ota_security_lock();
+                    if (key == NVS_CONFIG_OTA_BUTTON_REQUIRED) {
+                        if (GLOBAL_STATE->DEVICE_CONFIG.no_boot_button) {
+                            break;
+                        }
+                        if (enable && !nvs_config_get_bool(NVS_CONFIG_OTA_BUTTON_REQUIRED)) {
+                            ota_security_lock();
+                        }
                     }
                     nvs_config_set_bool(key, enable);
                     break;
@@ -1075,8 +1079,14 @@ static esp_err_t PATCH_update_settings(httpd_req_t * req)
     cJSON *ota_button_item = cJSON_GetObjectItem(root, "otaButtonRequired");
     bool ota_button_required = cJSON_IsTrue(ota_button_item) ||
                                (cJSON_IsNumber(ota_button_item) && ota_button_item->valueint != 0);
+    bool ota_button_supported = !GLOBAL_STATE->DEVICE_CONFIG.no_boot_button;
+    if (ota_button_required && !ota_button_supported) {
+        cJSON_Delete(root);
+        HTTP_send_json_error(req, "400 Bad Request", "This model has no built-in BOOT button");
+        return ESP_OK;
+    }
     if (ota_button_item && (cJSON_IsBool(ota_button_item) || cJSON_IsNumber(ota_button_item)) &&
-        !ota_button_required && !ota_security_is_update_allowed()) {
+        !ota_button_required && !ota_security_is_update_allowed(ota_button_supported)) {
         cJSON_Delete(root);
         HTTP_send_json_error(req, "403 Forbidden", "Press the BOOT button before disabling OTA protection");
         return ESP_OK;
@@ -1396,7 +1406,8 @@ static esp_err_t GET_system_info(httpd_req_t *req)
 
 static esp_err_t POST_system_boot(httpd_req_t *req)
 {
-    if (!ota_security_is_update_allowed()) {
+    GlobalState *GLOBAL_STATE = (GlobalState *)httpd_get_global_user_ctx(req->handle);
+    if (!ota_security_is_update_allowed(!GLOBAL_STATE->DEVICE_CONFIG.no_boot_button)) {
         httpd_resp_set_hdr(req, "Connection", "close");
         HTTP_send_json_error(req, "403 Forbidden", "Press the BOOT button to unlock firmware activation for 120 seconds");
         return ESP_FAIL;
@@ -1658,13 +1669,12 @@ static esp_err_t GET_scoreboard(httpd_req_t * req)
 
 esp_err_t POST_WWW_update(httpd_req_t * req)
 {
-    if (!ota_security_is_update_allowed()) {
+    GlobalState *GLOBAL_STATE = (GlobalState *)httpd_get_global_user_ctx(req->handle);
+    if (!ota_security_is_update_allowed(!GLOBAL_STATE->DEVICE_CONFIG.no_boot_button)) {
         httpd_resp_set_hdr(req, "Connection", "close");
         HTTP_send_json_error(req, "403 Forbidden", "Press the BOOT button to unlock OTA for 120 seconds");
         return ESP_FAIL;
     }
-
-    GlobalState *GLOBAL_STATE = (GlobalState *)httpd_get_global_user_ctx(req->handle);
 
     wifi_mode_t mode;
     esp_wifi_get_mode(&mode);
@@ -1748,13 +1758,12 @@ esp_err_t POST_WWW_update(httpd_req_t * req)
  */
 esp_err_t POST_OTA_update(httpd_req_t * req)
 {
-    if (!ota_security_is_update_allowed()) {
+    GlobalState *GLOBAL_STATE = (GlobalState *)httpd_get_global_user_ctx(req->handle);
+    if (!ota_security_is_update_allowed(!GLOBAL_STATE->DEVICE_CONFIG.no_boot_button)) {
         httpd_resp_set_hdr(req, "Connection", "close");
         HTTP_send_json_error(req, "403 Forbidden", "Press the BOOT button to unlock OTA for 120 seconds");
         return ESP_FAIL;
     }
-
-    GlobalState *GLOBAL_STATE = (GlobalState *)httpd_get_global_user_ctx(req->handle);
 
     wifi_mode_t mode;
     esp_wifi_get_mode(&mode);

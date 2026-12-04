@@ -44,6 +44,15 @@ describe('AppLayoutComponent update protection warning', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
 
+  it('warns about remote updates without a link to enable unsupported protection', () => {
+    info.next({ otaButtonSupported: 0, otaButtonRequired: 0 });
+    fixture.detectChanges();
+
+    const warning: HTMLElement = fixture.nativeElement.querySelector('[role="alert"]');
+    expect(warning.textContent).toContain('Remote updates are allowed.');
+    expect(warning.querySelector('a')).toBeNull();
+  });
+
   it('keeps the warning across navigation and removes it when protection is restored', async () => {
     info.next({ otaButtonRequired: 0 });
     fixture.detectChanges();

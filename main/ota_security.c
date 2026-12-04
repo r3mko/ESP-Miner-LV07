@@ -30,7 +30,12 @@ uint32_t ota_security_remaining_seconds(void)
     return remaining_us > 0 ? (uint32_t)((remaining_us + 999999) / 1000000) : 0;
 }
 
-bool ota_security_is_update_allowed(void)
+bool ota_security_is_button_required(bool button_supported)
 {
-    return !nvs_config_get_bool(NVS_CONFIG_OTA_BUTTON_REQUIRED) || ota_security_remaining_seconds() > 0;
+    return button_supported && nvs_config_get_bool(NVS_CONFIG_OTA_BUTTON_REQUIRED);
+}
+
+bool ota_security_is_update_allowed(bool button_supported)
+{
+    return !ota_security_is_button_required(button_supported) || ota_security_remaining_seconds() > 0;
 }

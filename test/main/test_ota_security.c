@@ -32,11 +32,21 @@ static void reset_security(void)
 TEST_CASE("OTA is locked until a physical button press", "[ota_security]")
 {
     reset_security();
-    TEST_ASSERT_FALSE(ota_security_is_update_allowed());
+    TEST_ASSERT_TRUE(ota_security_is_button_required(true));
+    TEST_ASSERT_FALSE(ota_security_is_update_allowed(true));
     TEST_ASSERT_EQUAL_UINT32(0, ota_security_remaining_seconds());
     ota_security_unlock_from_button();
-    TEST_ASSERT_TRUE(ota_security_is_update_allowed());
+    TEST_ASSERT_TRUE(ota_security_is_update_allowed(true));
     TEST_ASSERT_EQUAL_UINT32(120, ota_security_remaining_seconds());
+}
+
+TEST_CASE("Boards without BOOT allow updates with a saved protection setting", "[ota_security]")
+{
+    reset_security();
+    TEST_ASSERT_FALSE(ota_security_is_button_required(false));
+    TEST_ASSERT_TRUE(ota_security_is_update_allowed(false));
+    TEST_ASSERT_EQUAL_UINT32(0, ota_security_remaining_seconds());
+    TEST_ASSERT_TRUE(ota_security_is_button_required(true));
 }
 
 TEST_CASE("OTA unlock expires exactly after two minutes", "[ota_security]")
@@ -44,10 +54,10 @@ TEST_CASE("OTA unlock expires exactly after two minutes", "[ota_security]")
     reset_security();
     ota_security_unlock_from_button();
     test_time_us = 120LL * 1000000 - 1;
-    TEST_ASSERT_TRUE(ota_security_is_update_allowed());
+    TEST_ASSERT_TRUE(ota_security_is_update_allowed(true));
     TEST_ASSERT_EQUAL_UINT32(1, ota_security_remaining_seconds());
     test_time_us++;
-    TEST_ASSERT_FALSE(ota_security_is_update_allowed());
+    TEST_ASSERT_FALSE(ota_security_is_update_allowed(true));
     TEST_ASSERT_EQUAL_UINT32(0, ota_security_remaining_seconds());
 }
 
@@ -59,7 +69,7 @@ TEST_CASE("Another button press renews the OTA window after long uptime", "[ota_
     test_time_us += 119LL * 1000000;
     ota_security_unlock_from_button();
     test_time_us += 2LL * 1000000;
-    TEST_ASSERT_TRUE(ota_security_is_update_allowed());
+    TEST_ASSERT_TRUE(ota_security_is_update_allowed(true));
     TEST_ASSERT_EQUAL_UINT32(118, ota_security_remaining_seconds());
 }
 
@@ -67,10 +77,10 @@ TEST_CASE("OTA protection opt-out allows remote updates without a press", "[ota_
 {
     reset_security();
     button_required = false;
-    TEST_ASSERT_TRUE(ota_security_is_update_allowed());
+    TEST_ASSERT_TRUE(ota_security_is_update_allowed(true));
     TEST_ASSERT_EQUAL_UINT32(0, ota_security_remaining_seconds());
     button_required = true;
-    TEST_ASSERT_FALSE(ota_security_is_update_allowed());
+    TEST_ASSERT_FALSE(ota_security_is_update_allowed(true));
 }
 
 TEST_CASE("Relocking OTA clears a previous physical unlock", "[ota_security]")
@@ -78,6 +88,6 @@ TEST_CASE("Relocking OTA clears a previous physical unlock", "[ota_security]")
     reset_security();
     ota_security_unlock_from_button();
     ota_security_lock();
-    TEST_ASSERT_FALSE(ota_security_is_update_allowed());
+    TEST_ASSERT_FALSE(ota_security_is_update_allowed(true));
     TEST_ASSERT_EQUAL_UINT32(0, ota_security_remaining_seconds());
 }

@@ -352,13 +352,18 @@ components:
         - statsLimit
         - partitions
         - useCustomWWW
+        - otaButtonSupported
         - otaButtonRequired
         - otaUnlockRemaining
       properties:
+        otaButtonSupported:
+          type: integer
+          enum: [0, 1]
+          description: Whether the board has a built-in BOOT button for OTA protection
         otaButtonRequired:
           type: integer
           enum: [0, 1]
-          description: Whether a physical BOOT button press is required for OTA uploads and firmware activation (enabled by default)
+          description: Whether a physical BOOT button press is required for OTA uploads and firmware activation (enabled by default on supported boards)
         otaUnlockRemaining:
           type: integer
           minimum: 0
@@ -1066,7 +1071,7 @@ components:
         otaButtonRequired:
           type: integer
           enum: [0, 1]
-          description: Require a physical BOOT button press for OTA uploads and firmware activation. Disabling requires an active button unlock window; enabling locks immediately.
+          description: Require a physical BOOT button press for OTA uploads and firmware activation. On supported boards, disabling requires an active button unlock window and enabling locks immediately. Enabling on an unsupported board returns HTTP 400.
           examples:
             - 1
         invertscreen:

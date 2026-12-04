@@ -88,6 +88,7 @@ typedef struct DeviceConfig {
     bool plug_sense;
     bool asic_enable;
     bool asic_enable_active_high;
+    bool no_boot_button : 1;
     bool EMC2101 : 1;
     bool EMC2103 : 1;
     bool EMC2302 : 1;
@@ -186,9 +187,9 @@ static const DeviceConfig default_configs[] = {
     { .board_version = "204",  .family = FAMILY_ULTRA,       .pins = BITAXE_ORIGINAL_PINS, .EMC2101 = true, .emc_internal_temp = true,                                  .temp_offset = 5,   .DS4432U = true, .INA260 = true, .plug_sense = true,                      .power_consumption_target = 12,  },
     { .board_version = "205",  .family = FAMILY_ULTRA,       .pins = BITAXE_ORIGINAL_PINS, .EMC2101 = true, .emc_internal_temp = true,                                  .temp_offset = 5,   .DS4432U = true, .INA260 = true, .plug_sense = true, .asic_enable = true, .power_consumption_target = 12,  },
     { .board_version = "207",  .family = FAMILY_ULTRA,       .pins = BITAXE_ORIGINAL_PINS, .EMC2101 = true,                                                                                 .TPS546 = true,                                                           .power_consumption_target = 12,  },
-    { .board_version = "302",  .family = FAMILY_LV07,        .pins = BITAXE_ORIGINAL_PINS, .EMC2302_LV07 = true, .TMP1075_A = 0x4A, .TMP1075_B = 0x4B,                  .temp_offset = 5,   .TPS546 = true,                                                           .power_consumption_target = 25,  },
-    { .board_version = "303",  .family = FAMILY_LV08,        .pins = BITAXE_ORIGINAL_PINS, .EMC2302_LV07 = true, .TMP1075_A = 0x4A, .TMP1075_B = 0x4B,                  .temp_offset = 5,   .TPS546_LV08 = true, .TPS546_0 = 0x7F, .TPS546_1 = 0x24, .TPS546_2 = 0x14,.power_consumption_target = 125, },
-    { .board_version = "312",  .family = FAMILY_LV07_PRO,    .pins = BITAXE_ORIGINAL_PINS, .EMC2302_LV07 = true, .TMP1075_A = 0x4A, .TMP1075_B = 0x4B,                  .temp_offset = 5,   .TPS546 = true,                                                           .power_consumption_target = 40,  },
+    { .board_version = "302",  .family = FAMILY_LV07,        .pins = BITAXE_ORIGINAL_PINS, .EMC2302_LV07 = true, .TMP1075_A = 0x4A, .TMP1075_B = 0x4B,                  .temp_offset = 5,   .TPS546 = true,                                                           .power_consumption_target = 25,  .no_boot_button = true, },
+    { .board_version = "303",  .family = FAMILY_LV08,        .pins = BITAXE_ORIGINAL_PINS, .EMC2302_LV07 = true, .TMP1075_A = 0x4A, .TMP1075_B = 0x4B,                  .temp_offset = 5,   .TPS546_LV08 = true, .TPS546_0 = 0x7F, .TPS546_1 = 0x24, .TPS546_2 = 0x14,.power_consumption_target = 125, .no_boot_button = true, },
+    { .board_version = "312",  .family = FAMILY_LV07_PRO,    .pins = BITAXE_ORIGINAL_PINS, .EMC2302_LV07 = true, .TMP1075_A = 0x4A, .TMP1075_B = 0x4B,                  .temp_offset = 5,   .TPS546 = true,                                                           .power_consumption_target = 40,  .no_boot_button = true, },
   //{ .board_version = "302",  .family = FAMILY_HEX,         .pins = BITAXE_ORIGINAL_PINS, .EMC2302 = true, .TMP1075 = true,                                            .temp_offset = 10,  .TPS546 = true,                                                           .power_consumption_target = 40,  },
   //{ .board_version = "303",  .family = FAMILY_HEX,         .pins = BITAXE_ORIGINAL_PINS, .EMC2302 = true, .TMP1075 = true,                                            .temp_offset = 10,  .TPS546 = true,                                                           .power_consumption_target = 40,  },
     { .board_version = "400",  .family = FAMILY_SUPRA,       .pins = BITAXE_ORIGINAL_PINS, .EMC2101 = true, .emc_internal_temp = true,                                  .temp_offset = 5,   .DS4432U = true, .INA260 = true, .plug_sense = true, .asic_enable = true, .power_consumption_target = 12,  },

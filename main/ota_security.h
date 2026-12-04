@@ -7,6 +7,7 @@
 void ota_security_unlock_from_button(void);
 void ota_security_lock(void);
 uint32_t ota_security_remaining_seconds(void);
-bool ota_security_is_update_allowed(void);
+bool ota_security_is_button_required(bool button_supported);
+bool ota_security_is_update_allowed(bool button_supported);
 
 #endif
