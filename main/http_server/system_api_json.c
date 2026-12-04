@@ -241,7 +241,7 @@ static void system_api_add_config(yyjson_mut_doc *doc, yyjson_mut_val *root, Glo
     yyjson_mut_obj_add_str(doc, root, "fallbackStratumV2ChannelType", sv2_channel_type_to_string(sec_pool->sv2_channel_type));
 
     // User Preferences
-    bool ota_button_supported = !g->DEVICE_CONFIG.no_boot_button;
+    bool ota_button_supported = !g->DEVICE_CONFIG.family.no_boot_button;
     yyjson_mut_obj_add_int(doc, root, "otaButtonSupported", ota_button_supported ? 1 : 0);
     yyjson_mut_obj_add_int(doc, root, "otaButtonRequired", ota_security_is_button_required(ota_button_supported) ? 1 : 0);
     yyjson_mut_obj_add_uint(doc, root, "otaUnlockRemaining", ota_button_supported ? ota_security_remaining_seconds() : 0);
