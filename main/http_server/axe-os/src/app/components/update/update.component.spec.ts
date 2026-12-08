@@ -188,7 +188,7 @@ describe('UpdateComponent', () => {
 
   describe('OTA protection', () => {
     it('disables the protection setting on boards without BOOT and allows uploads', () => {
-      info.next({ ...info.value, boardVersion: '312', otaButtonSupported: 0 });
+      info.next({ ...info.value, boardModel: '312', boardVersion: 'Custom LV07 Pro', otaButtonSupported: 0 });
       fixture.detectChanges();
 
       const checkbox: HTMLInputElement = fixture.nativeElement.querySelector('#otaButtonRequired');
@@ -197,6 +197,7 @@ describe('UpdateComponent', () => {
       expect(checkbox.disabled).toBeTrue();
       expect(browse.disabled).toBeFalse();
       expect(fixture.nativeElement.textContent).toContain('This model has no built-in BOOT button.');
+      expect(fixture.nativeElement.textContent).toContain('(esp-miner-mcn16r2.bin)');
       expect(fixture.nativeElement.textContent).not.toContain('Updates are locked');
 
       const tooltipTarget = checkbox.closest('[tabindex="0"]')!;
@@ -207,7 +208,11 @@ describe('UpdateComponent', () => {
       const update = spyOn(systemService, 'updateSystem');
       const upload = spyOn(systemService, 'performOTAUpdate').and.returnValue(of());
       component.toggleOtaButtonRequired(true);
-      component.otaUpdate(createFile('esp-miner-mcn16r2.bin'), '312');
+      const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type="file"]');
+      const selectedFiles = new DataTransfer();
+      selectedFiles.items.add(createFile('esp-miner-mcn16r2.bin'));
+      input.files = selectedFiles.files;
+      input.dispatchEvent(new Event('change'));
       expect(update).not.toHaveBeenCalled();
       expect(upload).toHaveBeenCalledTimes(1);
     });
@@ -226,6 +231,10 @@ describe('UpdateComponent', () => {
       expect(component.pendingFirmwareFile).toBeNull();
       expect(fixture.nativeElement.querySelector('input[type="file"]').disabled).toBeTrue();
       expect(fixture.nativeElement.querySelector('#otaButtonRequired').disabled).toBeTrue();
+      const protection = spyOn(service, 'updateSystem');
+      fixture.nativeElement.querySelector('label[for="otaButtonRequired"]').click();
+      expect(protection).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.querySelector('#otaButtonRequired').checked).toBeTrue();
       const browse: HTMLButtonElement = fixture.nativeElement.querySelector('button[aria-label="Browse firmware"]');
       const fileInput: HTMLInputElement = fixture.nativeElement.querySelector('input[type="file"]');
       const openPicker = spyOn(fileInput, 'click');

@@ -178,6 +178,7 @@ export class SystemApiService {
         axeOSVersion: "v2.12.0",
         idfVersion: "v5.5.1",
         resetReason: "Power-on reset",
+        boardModel: "602",
         boardVersion: "602",
         display: "SSD1306 (128x32)",
         rotation: 0,
@@ -202,6 +203,9 @@ export class SystemApiService {
         boardtemp1: 30,
         boardtemp2: 40,
         overheat_mode: 0,
+        isFirmwareUpdate: 0 as const,
+        firmwareUpdatePercent: 0,
+        firmwareUpdateStatus: '',
         statsLimit: 720,
 
         partitions: [
