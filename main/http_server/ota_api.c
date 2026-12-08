@@ -222,8 +222,9 @@ esp_err_t POST_OTA_update(httpd_req_t *req)
         ESP_LOGE(TAG, "Validation failed: Invalid ESP image header magic (0x%02x)", hdr_block[0]);
         ota_blocks_free(&ota_blocks);
         ota_finish_failed_status(GLOBAL_STATE, "Invalid Image");
+        if (streaming) httpd_resp_set_hdr(req, "Connection", "close");
         HTTP_send_json_error(req, "400 Bad Request", "Invalid firmware binary format");
-        return ESP_OK;
+        return streaming ? ESP_FAIL : ESP_OK;
     }
 
     esp_app_desc_t app_desc;
@@ -232,16 +233,18 @@ esp_err_t POST_OTA_update(httpd_req_t *req)
         ESP_LOGE(TAG, "Validation failed: Firmware image too small (%u bytes)", (unsigned int)content_len);
         ota_blocks_free(&ota_blocks);
         ota_finish_failed_status(GLOBAL_STATE, "Invalid Image");
+        if (streaming) httpd_resp_set_hdr(req, "Connection", "close");
         HTTP_send_json_error(req, "400 Bad Request", "Invalid firmware binary format");
-        return ESP_OK;
+        return streaming ? ESP_FAIL : ESP_OK;
     }
     memcpy(&app_desc, hdr_block + app_desc_offset, sizeof(esp_app_desc_t));
     if (app_desc.magic_word != ESP_APP_DESC_MAGIC_WORD) {
         ESP_LOGE(TAG, "Validation failed: Invalid app description magic (0x%08x)", (unsigned int)app_desc.magic_word);
         ota_blocks_free(&ota_blocks);
         ota_finish_failed_status(GLOBAL_STATE, "Invalid Image");
+        if (streaming) httpd_resp_set_hdr(req, "Connection", "close");
         HTTP_send_json_error(req, "400 Bad Request", "Invalid firmware app description");
-        return ESP_OK;
+        return streaming ? ESP_FAIL : ESP_OK;
     }
     ESP_LOGI(TAG, "Validated firmware image: project '%s', version '%s'", app_desc.project_name, app_desc.version);
 
@@ -256,8 +259,9 @@ esp_err_t POST_OTA_update(httpd_req_t *req)
     if (esp_ota_begin(ota_partition, content_len, &ota_handle) != ESP_OK) {
         ota_blocks_free(&ota_blocks);
         ota_restore_after_failure(GLOBAL_STATE, was_mining_paused, "Erase Error");
+        if (streaming) httpd_resp_set_hdr(req, "Connection", "close");
         HTTP_send_json_error(req, "500 Internal Server Error", "Failed to begin OTA erase");
-        return ESP_OK;
+        return streaming ? ESP_FAIL : ESP_OK;
     }
 
     snprintf(GLOBAL_STATE->SYSTEM_MODULE.firmware_update_status,
@@ -282,8 +286,9 @@ esp_err_t POST_OTA_update(httpd_req_t *req)
             esp_ota_abort(ota_handle);
             ota_blocks_free(&ota_blocks);
             ota_restore_after_failure(GLOBAL_STATE, was_mining_paused, "Write Error");
+            if (streaming) httpd_resp_set_hdr(req, "Connection", "close");
             HTTP_send_json_error(req, "500 Internal Server Error", "Write Error");
-            return ESP_OK;
+            return streaming ? ESP_FAIL : ESP_OK;
         }
         if (!streaming) {
             free(ota_blocks.blocks[block_idx]);
