@@ -367,8 +367,9 @@ esp_err_t POST_WWW_update(httpd_req_t *req)
     }
 
     ota_blocks_t www_blocks;
-    if (!ota_blocks_alloc(&www_blocks, content_len)) {
-        ESP_LOGE(TAG, "Failed to allocate %u bytes across 64 KB PSRAM blocks for WWW update", (unsigned int)content_len);
+    bool streaming = content_len > heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) ||
+                     !ota_blocks_alloc(&www_blocks, content_len);
+    if (streaming && !ota_blocks_alloc(&www_blocks, MIN(content_len, (size_t)OTA_STREAM_BUFFER_SIZE))) {
         return ota_send_error_and_close(req, "500 Internal Server Error", "Insufficient PSRAM for WWW update");
     }
 
@@ -399,8 +400,9 @@ esp_err_t POST_WWW_update(httpd_req_t *req)
             ota_blocks_free(&www_blocks);
             SYSTEM_reset_custom_www();
             ota_restore_after_failure(GLOBAL_STATE, was_mining_paused, "Erase Error");
+            if (streaming) httpd_resp_set_hdr(req, "Connection", "close");
             HTTP_send_json_error(req, "500 Internal Server Error", "Failed to erase WWW partition");
-            return ESP_OK;
+            return streaming ? ESP_FAIL : ESP_OK;
         }
         vTaskDelay(1);
     }
@@ -409,17 +411,32 @@ esp_err_t POST_WWW_update(httpd_req_t *req)
     snprintf(GLOBAL_STATE->SYSTEM_MODULE.firmware_update_status,
              sizeof(GLOBAL_STATE->SYSTEM_MODULE.firmware_update_status), "Flashing (0%%)");
     size_t write_offset = 0;
-    for (size_t i = 0; i < www_blocks.count; i++) {
-        size_t chunk_size = MIN((size_t)OTA_BLOCK_SIZE, content_len - write_offset);
-        if (esp_partition_write(www_partition, write_offset, (const void *)www_blocks.blocks[i], chunk_size) != ESP_OK) {
+    size_t block_size = streaming ? OTA_STREAM_BUFFER_SIZE : OTA_BLOCK_SIZE;
+    while (write_offset < content_len) {
+        if (streaming && write_offset > 0) {
+            receive_error = ota_recv_into_psram(req, &www_blocks, write_offset, GLOBAL_STATE);
+            if (receive_error) {
+                ota_blocks_free(&www_blocks);
+                SYSTEM_reset_custom_www();
+                ota_restore_after_failure(GLOBAL_STATE, was_mining_paused, receive_error);
+                return ESP_FAIL;
+            }
+        }
+
+        size_t block_idx = streaming ? 0 : write_offset / block_size;
+        size_t chunk_size = MIN(block_size, content_len - write_offset);
+        if (esp_partition_write(www_partition, write_offset, www_blocks.blocks[block_idx], chunk_size) != ESP_OK) {
             ota_blocks_free(&www_blocks);
             SYSTEM_reset_custom_www();
             ota_restore_after_failure(GLOBAL_STATE, was_mining_paused, "Write Error");
+            if (streaming) httpd_resp_set_hdr(req, "Connection", "close");
             HTTP_send_json_error(req, "500 Internal Server Error", "Write Error");
-            return ESP_OK;
+            return streaming ? ESP_FAIL : ESP_OK;
         }
-        free(www_blocks.blocks[i]);
-        www_blocks.blocks[i] = NULL;
+        if (!streaming) {
+            free(www_blocks.blocks[block_idx]);
+            www_blocks.blocks[block_idx] = NULL;
+        }
 
         write_offset += chunk_size;
         uint8_t flash_perc = (uint8_t)((write_offset * 100ULL) / content_len);
