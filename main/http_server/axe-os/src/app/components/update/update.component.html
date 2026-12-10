@@ -100,7 +100,7 @@
         <h3>Update Firmware</h3>
         @if (info) {
           @if (otaButtonSupported) {
-            @if (info.otaButtonRequired === 0) {
+            @if (info.otaButtonRequired !== 1) {
               <p class="text-sm text-orange-500 mb-3">Button protection is disabled. Remote updates are allowed.</p>
             } @else if (info.otaUnlockRemaining > 0) {
               <p class="text-sm text-green-500 mb-3">Updates are unlocked for {{ info.otaUnlockRemaining }} seconds.</p>

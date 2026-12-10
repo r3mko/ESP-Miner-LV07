@@ -274,6 +274,17 @@ describe('UpdateComponent', () => {
       expect(component.otaLocked).toBeFalse();
     });
 
+    it('allows remote updates when legacy firmware omits BOOT protection fields', () => {
+      info.next({ version: info.value.version, boardVersion: '312', useCustomWWW: 1 } as SystemInfo);
+      fixture.detectChanges();
+
+      expect(component.otaLocked).toBeFalse();
+      expect(fixture.nativeElement.querySelector('button[aria-label="Browse firmware"]').disabled).toBeFalse();
+      expect(fixture.nativeElement.querySelector('button[aria-label="Browse custom web UI"]').disabled).toBeFalse();
+      expect(fixture.nativeElement.textContent).toContain('Remote updates are allowed.');
+      expect(fixture.nativeElement.textContent).not.toContain('Updates are locked');
+    });
+
     it('does not activate installed firmware while locked', () => {
       const activate = spyOn(TestBed.inject(SystemApiService), 'switchBootPartition');
       component.switchPartition('factory');

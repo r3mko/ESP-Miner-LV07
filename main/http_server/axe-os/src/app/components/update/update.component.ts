@@ -81,7 +81,7 @@ export class UpdateComponent {
 
     this.liveDataService.info$.pipe(takeUntilDestroyed()).subscribe(info => {
       this.otaButtonSupported = info.otaButtonSupported !== 0;
-      const buttonRequired = this.otaButtonSupported && info.otaButtonRequired !== 0;
+      const buttonRequired = this.otaButtonSupported && info.otaButtonRequired === 1;
       if (!this.otaButtonSupported ||
           (buttonRequired === this.pendingOtaButtonRequired && (!buttonRequired || info.otaUnlockRemaining === 0))) {
         this.pendingOtaButtonRequired = null;
