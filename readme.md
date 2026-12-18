@@ -248,6 +248,37 @@ If multiple devices attempt to use the same hostname, ESP-Miner automatically re
 - **Zero-Configuration Swarm Management**: Automatic device discovery and management without IP configuration
 - **Enhanced Cross-Platform Compatibility**: Improved support across different network environments and discovery protocols
 
+### API Authentication
+
+If an administration password is set on the device (`axeosPassword` in settings), authentication is required for all state-changing endpoints (POST, PATCH, PUT, DELETE). If read-only authentication is also enabled (`authReadRequired` set to true), GET endpoints and WebSockets will also require authentication.
+
+Authentication uses standard HTTP Basic Authentication. The username is ignored (so you can pass any username or leave it empty, and use the configured password). If you forget your password, hold the physical BOOT button to enable the device's Wi-Fi access point (AP mode), which bypasses authentication for recovery.
+
+#### API examples with authentication:
+
+Using `curl`:
+```bash
+# Get system info (if read-only auth is required)
+curl -u :your-password http://YOUR-BITAXE-IP/api/system/info
+
+# Restart the system (requires auth since it is a POST request)
+curl -u :your-password -X POST http://YOUR-BITAXE-IP/api/system/restart
+
+# Update settings
+curl -u :your-password -X PATCH http://YOUR-BITAXE-IP/api/system \
+     -H "Content-Type: application/json" \
+     -d '{"manualFanSpeed": 100}'
+```
+
+#### WebSockets with authentication:
+
+For WebSocket endpoints, pass the credentials as a base64-encoded `username:password` string in the `auth` query parameter.
+
+```bash
+# Connect using websocat (where base64 encoded credentials are: echo -n ":your-password" | base64)
+websocat "ws://YOUR-BITAXE-IP/api/ws?auth=OnlvdXItcGFzc3dvcmQ="
+```
+
 ## Administration
 
 On boards with a built-in BOOT button, firmware uploads, custom web UI uploads, and activation of installed firmware require a brief press of BOOT by default. This unlocks updates for 120 seconds. Uploads that start during this window can finish after it expires. AxeOS displays the remaining time on the Update page. To allow unattended remote updates, press BOOT and disable **Require a button press for updates** on that page (`otaButtonRequired: 0` via `PATCH /api/system`). This opt-out is saved in NVS as `otabtnreq`. Enabling protection locks updates immediately, and protected devices start locked after every restart. Locked requests return HTTP 403. Holding BOOT still toggles the Wi-Fi access point.
@@ -389,6 +420,20 @@ A custom board version is also possible with `configs/config-custom.csv`. An omi
   - If you are developing within a dev container, you will need to run the bitaxetool command from outside the container. Otherwise, you will get an error about the device not being found.
   - Some Bitaxe versions can't directly connect to a USB-C port. If yours is affected use a USB-A adapter as a workaround. More about it [here](https://github.com/bitaxeorg/bitaxeGamma/issues/37).
   - ESP32-S3 module types N16R8 (16MB flash, 8MB Octal SPI PSRAM) and N16R2 (16MB flash, 2MB Quad SPI PSRAM) are supported through separate build profiles. LV07 and LV08 use the N16R8 profile; LV07 Pro uses the N16R2 profile. The module type should be visible on the ESP32 module. Modules without PSRAM are not supported. More about PSRAM compatibility [here](https://github.com/bitaxeorg/ESP-Miner/issues/826).
+
+### Over-the-Air (OTA) Updates
+
+You can update the firmware (`esp-miner.bin`) and web interface (`www.bin`) remotely over the network using the HTTP APIs or by using the helper script in the repository:
+
+```bash
+# Upload web UI (www.bin) and firmware (esp-miner.bin) from the build/ directory
+python3 tools/upload2device.py YOUR-BITAXE-IP
+
+# If password authentication is enabled:
+python3 tools/upload2device.py --password your-password YOUR-BITAXE-IP
+# Or use the environment variable:
+AXEOS_PASSWORD="your-password" python3 tools/upload2device.py YOUR-BITAXE-IP
+```
 
 ### Wi-Fi routers
 
