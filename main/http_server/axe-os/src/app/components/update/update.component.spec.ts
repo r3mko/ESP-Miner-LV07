@@ -84,6 +84,14 @@ describe('UpdateComponent', () => {
     expect(component.getExpectedFirmwareFilename(' 312 ')).toBe('esp-miner-mcn16r2.bin');
   });
 
+  it('should map board 312 to the firmware matching its PSRAM size', () => {
+    info.next({ ...info.value, freeHeapSpiram: 2 * 1024 * 1024 });
+    expect(component.getExpectedFirmwareFilename('312')).toBe('esp-miner-mcn16r2.bin');
+
+    info.next({ ...info.value, freeHeapSpiram: 6 * 1024 * 1024 });
+    expect(component.getExpectedFirmwareFilename('312')).toBe('esp-miner-mcn16r8.bin');
+  });
+
   it('should map every other board version to the MCN16R8 firmware', () => {
     ['302', '303', '600', 'unknown', '', undefined].forEach(boardVersion => {
       expect(component.getExpectedFirmwareFilename(boardVersion)).withContext(String(boardVersion)).toBe('esp-miner-mcn16r8.bin');

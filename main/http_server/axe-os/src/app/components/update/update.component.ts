@@ -63,6 +63,7 @@ export class UpdateComponent {
   public verifyReleaseUrl: string | null = null;
 
   private currentVersion: string | undefined = undefined;
+  private hasMcn16r8 = false;
   private pendingGithubAction: (() => void) | null = null;
   private pendingOtaButtonRequired: boolean | null = null;
 
@@ -80,6 +81,8 @@ export class UpdateComponent {
     this.info$ = this.liveDataService.info$;
 
     this.liveDataService.info$.pipe(takeUntilDestroyed()).subscribe(info => {
+      // Both LV07 Pro variants are board 312, but only MCN16R8 can have more than 2MB of PSRAM free.
+      this.hasMcn16r8 = info.freeHeapSpiram > 2 * 1024 * 1024;
       this.otaButtonSupported = info.otaButtonSupported !== 0;
       const buttonRequired = this.otaButtonSupported && info.otaButtonRequired === 1;
       if (!this.otaButtonSupported ||
@@ -156,7 +159,7 @@ export class UpdateComponent {
   }
 
   public getExpectedFirmwareFilename(boardVersion: string | null | undefined): string {
-    return boardVersion?.trim() === '312' ? MCN16R2_FIRMWARE_FILENAME : MCN16R8_FIRMWARE_FILENAME;
+    return boardVersion?.trim() === '312' && !this.hasMcn16r8 ? MCN16R2_FIRMWARE_FILENAME : MCN16R8_FIRMWARE_FILENAME;
   }
 
   public isFirmwareReleaseAsset(filename: string, boardVersion: string | null | undefined): boolean {

@@ -384,7 +384,7 @@ git submodule update --init --recursive
 
 Select the build profile that matches the ESP32-S3 module installed on the miner.
 
-For LV07 and LV08 devices with an N16R8 module (16MB flash and 8MB Octal SPI PSRAM), run:
+For LV07, LV08 and LV07 Pro devices with an N16R8 module (16MB flash and 8MB Octal SPI PSRAM), run:
 
 ```
 idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.mcn16r8.defaults" build
@@ -419,7 +419,7 @@ A custom board version is also possible with `configs/config-custom.csv`. An omi
 **Notes:** 
   - If you are developing within a dev container, you will need to run the bitaxetool command from outside the container. Otherwise, you will get an error about the device not being found.
   - Some Bitaxe versions can't directly connect to a USB-C port. If yours is affected use a USB-A adapter as a workaround. More about it [here](https://github.com/bitaxeorg/bitaxeGamma/issues/37).
-  - ESP32-S3 module types N16R8 (16MB flash, 8MB Octal SPI PSRAM) and N16R2 (16MB flash, 2MB Quad SPI PSRAM) are supported through separate build profiles. LV07 and LV08 use the N16R8 profile; LV07 Pro uses the N16R2 profile. The module type should be visible on the ESP32 module. Modules without PSRAM are not supported. More about PSRAM compatibility [here](https://github.com/bitaxeorg/ESP-Miner/issues/826).
+  - ESP32-S3 module types N16R8 (16MB flash, 8MB Octal SPI PSRAM) and N16R2 (16MB flash, 2MB Quad SPI PSRAM) are supported through separate build profiles. LV07 and LV08 use the N16R8 profile; LV07 Pro uses the profile that matches its module (N16R2 or N16R8). The module type should be visible on the ESP32 module. Modules without PSRAM are not supported. More about PSRAM compatibility [here](https://github.com/bitaxeorg/ESP-Miner/issues/826).
 
 ### Over-the-Air (OTA) Updates
 

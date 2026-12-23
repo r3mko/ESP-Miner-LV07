@@ -29,6 +29,9 @@ jobs:
           - build_type: lv07pro
             module: mcn16r2
             sdkconfig_defaults: sdkconfig.mcn16r2.defaults
+          - build_type: lv07pro
+            module: mcn16r8
+            sdkconfig_defaults: sdkconfig.mcn16r8.defaults
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
